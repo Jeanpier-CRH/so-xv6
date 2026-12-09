@@ -4,6 +4,7 @@
 #include "riscv.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "procinfo.h"
 #include "defs.h"
 
 struct cpu cpus[NCPU];
@@ -427,6 +428,60 @@ kwait(uint64 addr)
 //  - swtch to start running that process.
 //  - eventually that process transfers control
 //    via swtch back to the scheduler.
+int
+kgetprocs(uint64 addr, int capacity)
+{
+  struct proc *p;
+  struct procinfo info;
+  int count = 0;
+  uint64 end;
+  struct proc *current = myproc();
+
+  if (capacity < 1 || capacity > NPROC)
+    return -1;
+  end = addr + (uint64)capacity * sizeof(info);
+  if (end < addr)
+    return -1;
+
+  for (p = proc; p < &proc[NPROC] && count < capacity; p++) {
+    acquire(&p->lock);
+    if (p->state != UNUSED) {
+      info.pid = p->pid;
+      info.dispatches = p->dispatches;
+      safestrcpy(info.name, p->name, sizeof(info.name));
+      switch (p->state) {
+      case USED:
+        info.state = PROCINFO_USED;
+        break;
+      case SLEEPING:
+        info.state = PROCINFO_SLEEPING;
+        break;
+      case RUNNABLE:
+        info.state = PROCINFO_RUNNABLE;
+        break;
+      case RUNNING:
+        info.state = PROCINFO_RUNNING;
+        break;
+      case ZOMBIE:
+        info.state = PROCINFO_ZOMBIE;
+        break;
+      default:
+        release(&p->lock);
+        continue;
+      }
+      release(&p->lock);
+      if (copyout(current->pagetable, current->sz,
+                  addr + count * sizeof(info), (char *)&info,
+                  sizeof(info)) < 0)
+        return -1;
+      count++;
+    } else {
+      release(&p->lock);
+    }
+  }
+  return count;
+}
+
 void
 scheduler(void)
 {

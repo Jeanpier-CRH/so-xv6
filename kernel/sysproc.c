@@ -90,6 +90,17 @@ sys_pause(void)
 }
 
 uint64
+sys_getprocs(void)
+{
+  uint64 addr;
+  int capacity;
+
+  argaddr(0, &addr);
+  argint(1, &capacity);
+  return kgetprocs(addr, capacity);
+}
+
+uint64
 sys_kill(void)
 {
   int pid;

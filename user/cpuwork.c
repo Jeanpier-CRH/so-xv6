@@ -3,6 +3,7 @@
 
 #define CHILDREN 3
 #define DEFAULT_ROUNDS 10000000
+#define WORK_TICKS_PER_ITERATION 100
 int
 main(int argc, char *argv[])
 {
@@ -22,13 +23,10 @@ main(int argc, char *argv[])
     rounds = requested;
   }
 
-  start = uptime();
   printf("cpuwork: iniciando %d hijos, iteraciones=%ld\n", CHILDREN, rounds);
-  // Let the shell return before creating workers so `cpuwork &` can be
-  // followed immediately by `psinfo` without a race against process setup.
-  pause(20);
-  // Fork all workers together so all three can be RUNNABLE/RUNNING at once.
-  // Keep the parent waiting below until every worker has finished.
+  start = uptime();
+  // Yield between forks so each child can enter its CPU-bound loop while the
+  // remaining children are created; psinfo can then see active workers.
   for (i = 0; i < CHILDREN; i++) {
     pid = fork();
     if (pid < 0) {
@@ -42,12 +40,13 @@ main(int argc, char *argv[])
       uint64 n;
       for (n = 0; n < rounds; n++) {
         uint64 inner;
-        for (inner = 0; inner < 100; inner++)
+        for (inner = 0; inner < WORK_TICKS_PER_ITERATION; inner++)
           checksum = checksum * 33 + n + inner;
       }
       printf("cpuwork hijo pid=%d checksum=%ld\n", getpid(), checksum);
       exit(0);
     }
+    pause(1);
   }
 
   for (i = 0; i < CHILDREN; i++) {

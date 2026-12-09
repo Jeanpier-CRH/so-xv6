@@ -2,6 +2,7 @@
 #define XV6_PROCINFO_H
 #include "types.h"
 #define PROCINFO_NAME_LEN 16
+#define PROCINFO_MAX_PROCS 64
 #define PROCINFO_UNUSED 0
 #define PROCINFO_USED 1
 #define PROCINFO_SLEEPING 2

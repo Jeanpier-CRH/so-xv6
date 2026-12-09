@@ -1,9 +1,8 @@
 #include "kernel/types.h"
-#include "kernel/procinfo.h"
 #include "user/user.h"
 
 #define CHILDREN    3
-#define WORK_ROUNDS 2500000
+#define WORK_ROUNDS 1000000
 int
 main(void)
 {
@@ -25,9 +24,11 @@ main(void)
     if (pid == 0) {
       volatile uint64 checksum = 0;
       uint64 n;
-      printf("cpuwork hijo pid=%d iniciado\n", getpid());
-      for (n = 0; n < WORK_ROUNDS; n++)
-        checksum = checksum * 33 + n;
+      for (n = 0; n < WORK_ROUNDS; n++) {
+        uint64 inner;
+        for (inner = 0; inner < 100; inner++)
+          checksum = checksum * 33 + n + inner;
+      }
       printf("cpuwork hijo pid=%d checksum=%ld\n", getpid(), checksum);
       exit(0);
     }

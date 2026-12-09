@@ -1,5 +1,4 @@
 #include "kernel/types.h"
-#include "kernel/procinfo.h"
 #include "user/user.h"
 
 static char *
@@ -24,7 +23,7 @@ state_name(int state)
 int
 main(void)
 {
-  struct procinfo processes[64];
+  struct procinfo processes[PROCINFO_MAX_PROCS];
   struct procinfo temp;
   int count;
   int i;

@@ -123,6 +123,7 @@ allocproc(void)
 
 found:
   p->pid = allocpid();
+  p->dispatches = 0;
   p->state = USED;
 
   // Allocate a trapframe page.
@@ -167,6 +168,7 @@ freeproc(struct proc *p)
   p->chan = 0;
   p->killed = 0;
   p->xstate = 0;
+  p->dispatches = 0;
   p->state = UNUSED;
 }
 
@@ -448,6 +450,7 @@ scheduler(void)
         // Switch to chosen process.  It is the process's job
         // to release its lock and then reacquire it
         // before jumping back to us.
+        p->dispatches++;
         p->state = RUNNING;
         c->proc = p;
         swtch(&c->context, &p->context);

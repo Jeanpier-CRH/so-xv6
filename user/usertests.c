@@ -3024,6 +3024,8 @@ unlinkcwd(char *s)
   }
 }
 
+static void procinfo_test(char *);
+
 struct test {
   void (*f)(char *);
   char *s;
@@ -3046,6 +3048,7 @@ struct test {
   {createtest, "createtest"},
   {dirtest, "dirtest"},
   {exectest, "exectest"},
+  {procinfo_test, "procinfo"},
   {pipezero, "pipezero"},
   {pipe1, "pipe1"},
   {killstatus, "killstatus"},
@@ -3599,4 +3602,40 @@ main(int argc, char *argv[])
   }
   printf("ALL TESTS PASSED\n");
   exit(0);
+}
+
+static void
+procinfo_test(char *s)
+{
+  struct procinfo entries[PROCINFO_MAX_PROCS];
+  int count;
+  int found_self = 0;
+  int i;
+
+  (void)s;
+  count = getprocs(entries, PROCINFO_MAX_PROCS);
+  if (count < 1 || count > PROCINFO_MAX_PROCS) {
+    printf("getprocs returned invalid count %d\n", count);
+    exit(1);
+  }
+  for (i = 0; i < count; i++) {
+    if (entries[i].pid == getpid()) {
+      found_self = 1;
+      if (entries[i].dispatches == 0 || entries[i].name[0] == 0) {
+        printf("getprocs returned invalid self record\n");
+        exit(1);
+      }
+      break;
+    }
+  }
+  if (!found_self) {
+    printf("getprocs did not return current process\n");
+    exit(1);
+  }
+  if (getprocs(entries, 0) != -1 || getprocs(entries, -1) != -1 ||
+      getprocs(entries, PROCINFO_MAX_PROCS + 1) != -1 ||
+      getprocs((struct procinfo *)-1, 1) != -1) {
+    printf("getprocs accepted invalid arguments\n");
+    exit(1);
+  }
 }

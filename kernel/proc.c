@@ -466,9 +466,8 @@ kgetprocs(uint64 addr, int capacity)
         continue;
       }
       release(&p->lock);
-      if (copyout(current->pagetable, current->sz,
-                  addr + count * sizeof(info), (char *)&info,
-                  sizeof(info)) < 0)
+      if (copyout(current->pagetable, current->sz, addr + count * sizeof(info),
+                  (char *)&info, sizeof(info)) < 0)
         return -1;
       count++;
     } else {

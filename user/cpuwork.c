@@ -1,8 +1,8 @@
 #include "kernel/types.h"
 #include "user/user.h"
 
-#define CHILDREN 3
-#define DEFAULT_ROUNDS 10000000
+#define CHILDREN                 3
+#define DEFAULT_ROUNDS           10000000
 #define WORK_TICKS_PER_ITERATION 100
 int
 main(int argc, char *argv[])

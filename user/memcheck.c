@@ -10,8 +10,8 @@ verificar(const char *nombre, int resultado, int esperado)
     return 1;
   }
 
-  printf("[ERROR] %s | Resultado: %d | Esperado: %d\n",
-         nombre, resultado, esperado);
+  printf("[ERROR] %s | Resultado: %d | Esperado: %d\n", nombre, resultado,
+         esperado);
   return 0;
 }
 
@@ -24,34 +24,22 @@ main(void)
   printf("===== PRUEBAS DE SEGURIDAD =====\n\n");
 
   // 1. Consulta valida.
-  correctas += verificar(
-    "Parametros correctos",
-    meminfo(&info, sizeof(info)),
-    0);
+  correctas +=
+    verificar("Parametros correctos", meminfo(&info, sizeof(info)), 0);
 
   // 2. Puntero nulo.
-  correctas += verificar(
-    "Puntero nulo",
-    meminfo(0, sizeof(info)),
-    -1);
+  correctas += verificar("Puntero nulo", meminfo(0, sizeof(info)), -1);
 
   // 3. Direccion fuera del espacio del proceso.
-  correctas += verificar(
-    "Direccion invalida",
-    meminfo((struct meminfo *)-1, sizeof(info)),
-    -1);
+  correctas += verificar("Direccion invalida",
+                         meminfo((struct meminfo *)-1, sizeof(info)), -1);
 
   // 4. Espacio insuficiente.
-  correctas += verificar(
-    "Buffer insuficiente",
-    meminfo(&info, sizeof(info) - 1),
-    -1);
+  correctas +=
+    verificar("Buffer insuficiente", meminfo(&info, sizeof(info) - 1), -1);
 
   // 5. Tamano negativo.
-  correctas += verificar(
-    "Tamano negativo",
-    meminfo(&info, -1),
-    -1);
+  correctas += verificar("Tamano negativo", meminfo(&info, -1), -1);
 
   printf("\nPruebas superadas: %d/5\n", correctas);
   printf("===== FIN DE LAS PRUEBAS =====\n");

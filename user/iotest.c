@@ -7,7 +7,9 @@
 
 char buf[1024];
 
-void run_test(int buf_size) {
+void
+run_test(int buf_size)
+{
   int fd, n, total;
   int start_ticks, write_ticks, read_ticks;
   int write_calls = 0, read_calls = 0;
@@ -25,9 +27,11 @@ void run_test(int buf_size) {
   total = 0;
   start_ticks = uptime();
   while (total < TOTAL_BYTES) {
-    int to_write = (TOTAL_BYTES - total < buf_size) ? (TOTAL_BYTES - total) : buf_size;
+    int to_write =
+      (TOTAL_BYTES - total < buf_size) ? (TOTAL_BYTES - total) : buf_size;
     n = write(fd, buf, to_write);
-    if (n <= 0) break;
+    if (n <= 0)
+      break;
     total += n;
     write_calls++;
   }
@@ -43,9 +47,11 @@ void run_test(int buf_size) {
   total = 0;
   start_ticks = uptime();
   while (total < TOTAL_BYTES) {
-    int to_read = (TOTAL_BYTES - total < buf_size) ? (TOTAL_BYTES - total) : buf_size;
+    int to_read =
+      (TOTAL_BYTES - total < buf_size) ? (TOTAL_BYTES - total) : buf_size;
     n = read(fd, buf, to_read);
-    if (n <= 0) break;
+    if (n <= 0)
+      break;
     total += n;
     read_calls++;
   }
@@ -54,11 +60,14 @@ void run_test(int buf_size) {
 
   unlink("testio.dat");
 
-  printf("Buffer: %d B | Write calls: %d, Ticks: %d | Read calls: %d, Ticks: %d\n",
-         buf_size, write_calls, write_ticks, read_calls, read_ticks);
+  printf(
+    "Buffer: %d B | Write calls: %d, Ticks: %d | Read calls: %d, Ticks: %d\n",
+    buf_size, write_calls, write_ticks, read_calls, read_ticks);
 }
 
-int main(int argc, char *argv[]) {
+int
+main(int argc, char *argv[])
+{
   printf("=== Iniciando iotest (2 KiB) ===\n");
   run_test(1);
   run_test(128);

@@ -3,32 +3,42 @@
 #include "user/user.h"
 #include "kernel/fs.h"
 
-int main(int argc, char *argv[]) {
+int
+main(int argc, char *argv[])
+{
   int fd;
   struct stat st;
 
-  if(argc != 2){
+  if (argc != 2) {
     fprintf(2, "Uso: fileinfo <nombre_archivo>\n");
     exit(1);
   }
 
-  if((fd = open(argv[1], 0)) < 0){
+  if ((fd = open(argv[1], 0)) < 0) {
     fprintf(2, "fileinfo: no se puede abrir %s\n", argv[1]);
     exit(1);
   }
 
-  if(fstat(fd, &st) < 0){
+  if (fstat(fd, &st) < 0) {
     fprintf(2, "fileinfo: no se puede obtener stat de %s\n", argv[1]);
     close(fd);
     exit(1);
   }
 
   char *tipo;
-  switch(st.type){
-    case T_DIR:    tipo = "Directorio"; break;
-    case T_FILE:   tipo = "Archivo regular"; break;
-    case T_DEVICE: tipo = "Dispositivo"; break;
-    default:       tipo = "Desconocido"; break;
+  switch (st.type) {
+  case T_DIR:
+    tipo = "Directorio";
+    break;
+  case T_FILE:
+    tipo = "Archivo regular";
+    break;
+  case T_DEVICE:
+    tipo = "Dispositivo";
+    break;
+  default:
+    tipo = "Desconocido";
+    break;
   }
 
   int bloques = (st.size + BSIZE - 1) / BSIZE;

@@ -524,3 +524,50 @@ En estas ejecuciones, reducir las llamadas de 2048 (búfer de 1 B) a 2 (búfer d
 * `feat(fs): implementar comando fileinfo`
 * `feat(user): implementar programa iotest para medicion de E/S`
 * `docs(entregable3): registrar evidencia y mediciones de archivos y E/S`
+
+---
+
+## Validación final de las integraciones
+
+Validaciones ejecutadas el 16 de diciembre de 2026 sobre la rama `riscv`.
+La tabla relaciona cada módulo con su commit real de integración; el
+Entregable 4 es colaborativo y no tiene un merge independiente.
+
+| Módulo | Integración existente | Pruebas ejecutadas | Resultado |
+|---|---|---|---|
+| Entregable 1 — memoria | Merge #3: `6caa0c2` | `meminfo`, `memtest` (reserva y liberación de 8 páginas) y `memcheck` (argumentos válidos e inválidos) | Correcto; memoria recuperada y `memcheck` 5/5 |
+| Entregable 2 — procesos | Merge #2: `8064672` | `cpuwork 10000` y `psinfo` con `CPUS=1` y `CPUS=3`; `usertests procinfo` | Correcto; se crearon 3 hijos y `procinfo` pasó |
+| Entregable 3 — archivos/E/S | Merge #4: `9f84cfb` | Creación de archivo, `fileinfo` e `iotest` con búferes de 1, 128 y 1024 bytes | Correcto; lectura/escritura y metadatos completados |
+| Entregable 4 — protección y validación | Colaborativo; probado sobre las integraciones #2 y #3 | `memcheck`, `usertests procinfo` y suite completa `usertests` | Correcto; puntero nulo, dirección inválida, búfer insuficiente y tamaño negativo devuelven `-1` |
+
+### Validaciones automatizadas y de ejecución
+
+| Comando/configuración | Evidencia | Resultado |
+|---|---|---|
+| `make fmt && git diff --exit-code` | Comprobación de formato reproducible después de `0112f7a` | Correcto; sin diferencias |
+| `make kernel/kernel fs.img` | Compilación del kernel y creación de la imagen de usuario | Correcto |
+| `./test-xv6.py usertests` | Incluye `procinfo`, validación de memoria y pruebas estándar de xv6 | `ALL TESTS PASSED` |
+| `./test-xv6.py crash` | Recuperación del log y de archivos huérfanos | Correcto |
+| QEMU, `CPUS=3` | `meminfo`, `memtest`, `memcheck`, `cpuwork`, `psinfo`, `fileinfo`, `iotest` y `usertests procinfo` | Todos completados; `memcheck` 5/5 |
+| QEMU, `CPUS=1` | `cpuwork` y `psinfo` | Ambos completados |
+
+Los ticks de `iotest` y `cpuwork` dependen de la ejecución y de la
+configuración de QEMU; las pruebas verifican la operación y la salida,
+no fijan un valor temporal esperado.
+
+### Incidencia de GitHub Actions
+
+El workflow [#16, commit `9c61d64`](https://github.com/Jeanpier-CRH/so-xv6/actions/runs/49755399595)
+marcó fallo en Linux en el paso `make fmt && git diff --exit-code`. El
+formateador reescribía el estilo de `user/fileinfo.c` y `user/iotest.c`;
+por ello el job se detenía antes de ejecutar la compilación y las pruebas
+de Linux. No fue un fallo funcional del kernel. El job de macOS del mismo
+workflow compiló correctamente. El workflow [#14, merge #4](https://github.com/Jeanpier-CRH/so-xv6/actions/runs/49735666851)
+presentó el mismo problema de formato.
+
+Se aplicó el formato esperado en el commit `0112f7a` (`style(e3): aplicar
+formato requerido por CI`) y se repitió localmente
+`make fmt && git diff --exit-code`, que terminó correctamente. La ejecución
+de Actions de estos commits de validación aún está pendiente de publicarse
+en GitHub; los resultados locales anteriores sí completaron compilación,
+`usertests`, pruebas de recuperación y smoke tests de los módulos.

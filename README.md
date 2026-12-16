@@ -1,0 +1,318 @@
+# xv6-RISC-V | Gestión e inspección de recursos del sistema operativo
+
+![C](https://img.shields.io/badge/Lenguaje-C-00599C?logo=c&logoColor=white)
+![RISC-V](https://img.shields.io/badge/Arquitectura-RISC--V-283272)
+![QEMU](https://img.shields.io/badge/Emulador-QEMU-FF6600?logo=qemu&logoColor=white)
+![Ubuntu](https://img.shields.io/badge/Sistema-Ubuntu-E95420?logo=ubuntu&logoColor=white)
+
+## Información académica
+
+| | |
+| --- | --- |
+| **Universidad** | Universidad Nacional Jorge Basadre Grohmann |
+| **Facultad** | Facultad de Ingeniería |
+| **Escuela Profesional** | Ingeniería en Informática y Sistemas |
+| **Asignatura** | Sistemas Operativos |
+| **Ciclo** | VI |
+| **Semestre académico** | 2026-II |
+| **Evaluación** | Producto de la Unidad II |
+
+## Descripción del proyecto
+
+El proyecto consiste en el análisis, modificación e implementación
+de funcionalidades en el sistema operativo educativo xv6 para
+la arquitectura RISC-V, desarrollado por el Massachusetts
+Institute of Technology (MIT).
+
+Mediante nuevas llamadas al sistema, comandos de usuario
+y programas de experimentación, se busca comprender el funcionamiento
+interno del sistema operativo y analizar la administración
+de sus recursos.
+
+El desarrollo comprende la gestión de memoria física y virtual,
+la planificación de procesos, la gestión de archivos, las operaciones
+de entrada y salida, y los mecanismos de seguridad y protección
+entre el núcleo y el espacio de usuario.
+
+## Código fuente original
+
+El proyecto utiliza como base el sistema operativo educativo
+xv6 desarrollado por el MIT.
+
+- **Repositorio original:** [MIT xv6-RISC-V](https://github.com/mit-pdos/xv6-riscv)
+- **Arquitectura:** RISC-V de 64 bits.
+- **Commit original utilizado:** [`fa2ddcb`](https://github.com/mit-pdos/xv6-riscv/commit/fa2ddcb7ca87a77af579380a6eafd5aff163b44f)
+- **Licencia:** [LICENSE](LICENSE)
+
+---
+
+
+## Entregable 1: Inspección de la memoria
+
+Se implementó el comando `meminfo`, una nueva llamada al sistema
+para consultar información sobre la administración de memoria de xv6,
+junto con los programas de prueba `memtest` y `memcheck`.
+
+### Funcionalidades implementadas
+
+- Consulta del tamaño de página.
+- Conteo de marcos de memoria física disponibles.
+- Cálculo de la memoria física libre.
+- Consulta del tamaño de memoria virtual del proceso actual.
+- Experimentación con asignación y liberación de memoria.
+- Validación de parámetros y manejo de errores.
+
+### Implementación en el kernel
+
+Se incorporó la función `kfreepages()` en `kernel/kalloc.c`,
+encargada de recorrer la lista enlazada `kmem.freelist`
+para contabilizar los marcos de memoria física disponibles.
+
+Durante el recorrido se utilizan `acquire()` y `release()`
+sobre `kmem.lock` para proteger la estructura compartida
+frente a accesos concurrentes.
+
+Se implementó la llamada al sistema `meminfo`, identificada
+mediante `SYS_meminfo` con el número 24.
+
+La interfaz disponible para los programas de usuario es:
+
+```c
+int meminfo(struct meminfo *info, int size);
+```
+
+La estructura definida en `kernel/meminfo.h` contiene
+los siguientes campos:
+
+| Campo | Descripción |
+| --- | --- |
+| page_size | Tamaño de página en bytes |
+| free_frames | Cantidad de marcos físicos libres |
+| free_bytes | Memoria física libre en bytes |
+| process_bytes | Tamaño virtual del proceso actual |
+
+Los valores se obtienen dinámicamente mediante `PGSIZE`,
+`kfreepages()` y `myproc()->sz`.
+
+La transferencia de información desde el kernel hacia
+el espacio de usuario se realiza mediante `copyout()`.
+
+La llamada devuelve `0` cuando la consulta es exitosa
+y `-1` cuando se detectan parámetros inválidos
+o errores durante la transferencia.
+
+### Archivos modificados y creados
+
+| Archivo | Modificación |
+| --- | --- |
+| kernel/kalloc.c | Conteo de marcos libres |
+| kernel/defs.h | Declaración de kfreepages() |
+| kernel/meminfo.h | Estructura de información de memoria |
+| kernel/sysproc.c | Implementación de sys_meminfo() |
+| kernel/syscall.h | Identificador de la llamada al sistema |
+| kernel/syscall.c | Registro en la tabla de llamadas |
+| user/user.h | Declaración de la interfaz de usuario |
+| user/usys.pl | Generación de la interfaz de llamada al sistema |
+| user/meminfo.c | Comando de inspección de memoria |
+| user/memtest.c | Pruebas de asignación y liberación |
+| user/memcheck.c | Pruebas de validación de parámetros |
+| Makefile | Incorporación de los nuevos programas |
+
+### Compilación y ejecución
+
+Desde la terminal de Ubuntu:
+
+```sh
+make
+make qemu
+```
+
+Dentro de xv6:
+
+```sh
+meminfo
+memtest
+memcheck
+```
+
+Para salir del emulador QEMU, presionar Ctrl + A
+y posteriormente X.
+
+### Comando meminfo
+
+Permite consultar el estado de la memoria física
+y el tamaño virtual del proceso que realiza la consulta.
+
+Resultado obtenido durante las pruebas:
+
+```text
+$ meminfo
+Tamano de pagina: 4096 bytes
+Marcos libres: 32532
+Memoria fisica libre: 133251072 bytes
+Tamano virtual del proceso: 16384 bytes
+```
+
+La memoria física libre se calcula multiplicando
+la cantidad de marcos disponibles por el tamaño de página.
+
+32532 × 4096 = 133251072 bytes.
+
+### Programa de experimentación memtest
+
+El programa `memtest` realiza las siguientes operaciones:
+
+1. Consulta el estado inicial de la memoria.
+2. Solicita ocho páginas mediante `sbrk()`.
+3. Escribe un dato en cada página solicitada.
+4. Consulta nuevamente el estado de la memoria.
+5. Libera la memoria mediante `sbrk()` con un argumento negativo.
+6. Comprueba la recuperación de los recursos.
+
+La cantidad de memoria solicitada corresponde a:
+
+8 × 4096 = 32768 bytes (32 KiB).
+
+#### Resultados experimentales
+
+Pruebas realizadas mediante QEMU con 128 MiB de memoria
+y tres procesadores virtuales.
+
+| Estado | Marcos libres | Memoria física libre (bytes) | Memoria virtual (bytes) |
+| --- | ---: | ---: | ---: |
+| Inicial | 32531 | 133246976 | 20480 |
+| Después de reservar y escribir | 32523 | 133214208 | 53248 |
+| Después de liberar | 32531 | 133246976 | 20480 |
+
+#### Análisis de resultados
+
+Durante la asignación de memoria se observó una disminución
+de ocho marcos físicos disponibles, equivalente a 32768 bytes.
+
+El tamaño virtual del proceso aumentó de 20480 a 53248 bytes,
+coincidiendo con la cantidad de memoria solicitada.
+
+Después de liberar la memoria, los tres indicadores
+recuperaron sus valores iniciales, evidenciando la recuperación
+de los recursos asignados durante esta prueba.
+
+Los valores obtenidos pueden variar entre ejecuciones
+dependiendo del estado del sistema y los procesos activos.
+
+### Seguridad y protección
+
+Se incorporaron mecanismos de validación para evitar
+que las solicitudes incorrectas comprometan el funcionamiento
+del sistema operativo.
+
+Las medidas implementadas incluyen:
+
+- Validación de punteros nulos.
+- Validación de direcciones fuera del espacio del proceso.
+- Verificación del tamaño del búfer.
+- Rechazo de tamaños negativos.
+- Transferencia de información mediante copyout().
+- Protección de la lista de memoria libre mediante spinlock.
+
+#### Programa de validación memcheck
+
+Se desarrolló el programa `memcheck` para verificar
+el comportamiento de la llamada al sistema ante diferentes
+parámetros de entrada.
+
+| Prueba | Resultado esperado | Resultado obtenido | Estado |
+| --- | ---: | ---: | --- |
+| Parámetros correctos | 0 | 0 | OK |
+| Puntero nulo | -1 | -1 | OK |
+| Dirección inválida | -1 | -1 | OK |
+| Búfer insuficiente | -1 | -1 | OK |
+| Tamaño negativo | -1 | -1 | OK |
+
+Resultado: 5 de 5 pruebas superadas.
+
+Posteriormente se ejecutaron los comandos `meminfo` y `ls`,
+comprobando que xv6 continuó funcionando después de recibir
+las solicitudes incorrectas.
+
+### Commits de la implementación
+
+- `a64ddee` — Implementación de la consulta meminfo.
+- `0afa24b` — Implementación de memtest y pruebas de memoria.
+- `dd1d899` — Validación de parámetros y manejo de errores.
+
+---
+
+
+## Entregable 2: inspección y planificación de procesos
+Esta versión agrega `psinfo`, la llamada al sistema `getprocs` y el programa de prueba `cpuwork`.
+El kernel cuenta un despacho cada vez que `scheduler()` selecciona un proceso `RUNNABLE`, incluida su primera ejecución. El contador se inicializa a cero para cada proceso (también los hijos) y se limpia cuando se libera la estructura; no representa ticks ni tiempo de CPU.
+
+`getprocs(struct procinfo *buffer, int capacity)` recibe la capacidad en cantidad de registros (entre 1 y 64), omite procesos `UNUSED` y devuelve la cantidad copiada o `-1` ante argumentos inválidos o error de copia. Cada registro se obtiene bajo el lock del proceso y se transfiere mediante `copyout`; por ello la vista es consistente por registro, pero no es una instantánea atómica de toda la tabla. El formato público está definido en `kernel/procinfo.h`. `psinfo` ordena por PID, traduce los estados a nombres y resume sus cantidades.
+
+`cpuwork` crea tres hijos con cargas equivalentes, calcula una suma de comprobación observable e informa los ticks globales transcurridos con `uptime()`. El argumento opcional controla las iteraciones por hijo; el valor predeterminado es 10 000 000. Entre la creación de hijos se cede el procesador para que puedan aparecer como `RUNNABLE`/`RUNNING` durante la consulta.
+
+Para inspeccionar durante la carga desde el shell de xv6:
+
+```sh
+cpuwork &
+psinfo
+```
+
+Si el muestreo se demora, repetir `psinfo` mientras `cpuwork` sigue activo. Para hacer una carga deliberadamente más larga, se puede pasar un valor mayor (por ejemplo `cpuwork 50000000 &`).
+
+Compilar y probar con uno y tres procesadores virtuales desde el host:
+
+```sh
+make qemu CPUS=1
+make qemu CPUS=3
+```
+
+#### Evidencia de procesos activos
+Transcripciones de consultas realizadas mientras corría `cpuwork` con el valor predeterminado. Los PID y contadores cambian entre ejecuciones; se muestran el proceso padre y los tres trabajadores. En una CPU los hijos esperan en la cola del planificador, mientras que con tres CPU pueden verse simultáneamente en `RUNNING`:
+
+```text
+CPUS=1
+PID NOMBRE ESTADO DESPACHOS
+4 cpuwork SLEEPING 5
+5 cpuwork RUNNABLE 8
+6 cpuwork RUNNABLE 8
+7 cpuwork RUNNABLE 7
+8 psinfo RUNNING 1
+Resumen: USED=0 SLEEPING=3 RUNNABLE=3 RUNNING=1 ZOMBIE=0
+CPUS=3
+PID NOMBRE ESTADO DESPACHOS
+4 cpuwork SLEEPING 21
+5 cpuwork RUNNING 22
+6 cpuwork RUNNING 20
+7 cpuwork RUNNABLE 18
+8 psinfo RUNNING 2
+Resumen: USED=0 SLEEPING=3 RUNNABLE=1 RUNNING=3 ZOMBIE=0
+```
+
+#### Mediciones
+Tres ejecuciones consecutivas de `cpuwork` por configuración, en el mismo entorno QEMU:
+
+| CPU virtuales | Ejecución 1 (ticks) | Ejecución 2 (ticks) | Ejecución 3 (ticks) | Promedio (ticks) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 76 | 73 | 73 | 74.0 |
+| 3 | 52 | 49 | 50 | 50.3 |
+
+En estas ejecuciones, la configuración con tres CPU reportó menos ticks globales. Es un resultado observado, no una conclusión general de rendimiento: `uptime()` es un contador global de ticks y no tiempo de CPU individual; además, los despachos solo contabilizan selecciones del scheduler. Las métricas no determinan por sí solas equidad ni rendimiento concluyente. Para comparar experimentalmente, repetir en el mismo entorno y considerar variabilidad y carga del emulador.
+
+#### Commits de la implementación
+La funcionalidad se dividió para que el historial muestre cada etapa:
+
+- `feat(kernel): contar despachos por proceso`
+- `feat(syscall): consultar procesos activos de forma segura`
+- `feat(user): agregar utilidades psinfo y cpuwork`
+- `test(user): cubrir consulta getprocs`
+- `feat(user): prolongar cpuwork para observar trabajadores`
+- `fix(user): hacer visibles los hijos de cpuwork al muestrear`
+- `docs(entregable2): registrar evidencia y mediciones de planificación`
+
+### Commits de la implementación
+La funcionalidad se dividió para que el historial muestre cada etapa:
+
+- `feat(kernel): contar despachos por proceso`
+- `feat(syscall): consultar procesos activos de forma segura`
+- `feat(user): agregar utilidades psinfo y cpuwork`

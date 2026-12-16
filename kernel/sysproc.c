@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "meminfo.h"
 
 uint64
 sys_exit(void)
@@ -120,4 +121,27 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+uint64
+sys_meminfo(void)
+{
+  struct proc *p = myproc();
+  struct meminfo info;
+  uint64 addr;
+  int size;
+
+  argaddr(0, &addr);
+  argint(1, &size);
+
+  if (size < (int)sizeof(info) || addr == 0 || addr >= p->sz ||
+      sizeof(info) > p->sz - addr)
+    return -1;
+
+  info.page_size = PGSIZE;
+  info.free_frames = kfreepages();
+  info.free_bytes = info.free_frames * info.page_size;
+  info.process_bytes = p->sz;
+
+  return copyout(p->pagetable, p->sz, addr, (char *)&info, sizeof(info));
 }

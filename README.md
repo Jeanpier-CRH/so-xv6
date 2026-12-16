@@ -34,6 +34,150 @@ la planificación de procesos, la gestión de archivos, las operaciones
 de entrada y salida, y los mecanismos de seguridad y protección
 entre el núcleo y el espacio de usuario.
 
+## Integrantes del equipo
+
+**Grupo 04 — Sistemas Operativos 2026-II**
+
+| N.º | Integrante | Entregable | Responsabilidad principal |
+|:---:|---|:---:|---|
+| 01 | Luis David Cruz Llica | 1 | Inspección y gestión de memoria física y virtual |
+| 02 | Alex Jeanpier Chata Chino | 2 | Inspección y planificación de procesos |
+| 03 | Angel David Catari Paccoricuna | 3 | Gestión de archivos y operaciones de entrada/salida |
+
+El Entregable 4, correspondiente a seguridad, protección
+y sistemas distribuidos, se desarrolla de manera colaborativa
+entre los tres integrantes del equipo.
+
+## Alcance del proyecto
+
+| Módulo | Comandos implementados | Funcionalidad |
+|---|---|---|
+| Gestión de memoria | `meminfo`, `memtest` | Inspección, asignación y liberación de memoria |
+| Planificación de procesos | `psinfo`, `cpuwork` | Monitoreo de procesos y análisis de despachos |
+| Archivos y entrada/salida | `fileinfo`, `iotest` | Inspección de archivos y rendimiento de E/S |
+| Seguridad y protección | `memcheck`, `usertests procinfo` | Validación de parámetros y manejo de errores |
+
+## Requisitos de software
+
+| Herramienta | Versión o especificación | Finalidad |
+|---|---|---|
+| Ubuntu | 24.04 LTS o entorno compatible | Entorno de desarrollo |
+| GCC RISC-V | gcc-riscv64-linux-gnu | Compilación cruzada |
+| Binutils RISC-V | binutils-riscv64-linux-gnu | Ensamblado y enlazado |
+| QEMU | 7.2 o superior | Emulación de RISC-V |
+| Git | 2.x | Control de versiones |
+| GNU Make | build-essential | Automatización de compilación |
+| GDB Multiarch | gdb-multiarch | Depuración |
+| Perl | perl | Generación de interfaces de llamadas al sistema |
+| Python | 3.x | Ejecución de pruebas automatizadas |
+| clang-format | Compatible con el entorno del proyecto | Formato de código |
+| Visual Studio Code | Opcional | Edición de código fuente |
+
+## Instalación y configuración
+
+### 1. Instalación de dependencias
+
+Para Ubuntu 24.04 LTS:
+
+```bash
+sudo apt update
+sudo apt install -y git build-essential gdb-multiarch \
+  qemu-system-misc gcc-riscv64-linux-gnu \
+  binutils-riscv64-linux-gnu bc perl python3 clang-format
+```
+
+Para Ubuntu 26.04 LTS:
+
+```bash
+sudo apt update
+sudo apt install -y git build-essential gdb-multiarch \
+  qemu-system-riscv gcc-riscv64-linux-gnu \
+  binutils-riscv64-linux-gnu bc perl python3 clang-format
+```
+
+### 2. Clonación del repositorio
+
+```bash
+git clone https://github.com/Jeanpier-CRH/so-xv6.git
+cd so-xv6
+```
+
+### 3. Compilación del sistema operativo
+
+```bash
+make
+```
+
+### 4. Ejecución mediante QEMU
+
+```bash
+make qemu
+```
+
+También es posible establecer la cantidad de procesadores virtuales.
+
+Ejecución con un procesador:
+
+```bash
+make qemu CPUS=1
+```
+
+Ejecución con tres procesadores:
+
+```bash
+make qemu CPUS=3
+```
+
+Una vez iniciado xv6, se mostrará el intérprete de comandos `$`.
+
+### 5. Ejemplos de ejecución
+
+Los siguientes comandos se ejecutan dentro de xv6.
+
+#### Gestión de memoria
+
+```sh
+meminfo
+memtest
+memcheck
+```
+
+#### Planificación de procesos
+
+```sh
+cpuwork &
+psinfo
+```
+
+#### Gestión de archivos y entrada/salida
+
+```sh
+echo Sistemas Operativos > datos.txt
+fileinfo datos.txt
+iotest
+```
+
+#### Validación de llamadas al sistema
+
+```sh
+memcheck
+usertests procinfo
+```
+
+### 6. Finalización del emulador
+
+Para salir de QEMU, presionar `Ctrl + A` y posteriormente `X`.
+
+## Informe técnico
+
+El informe técnico contiene la descripción de las funcionalidades
+implementadas, fragmentos del código fuente, pruebas experimentales,
+evidencias, análisis de resultados y conclusiones del proyecto.
+
+- [Informe técnico en PDF](docs/Informe_Tecnico_SO_U02.pdf)
+
+---
+
 ## Código fuente original
 
 El proyecto utiliza como base el sistema operativo educativo

@@ -316,3 +316,67 @@ La funcionalidad se dividió para que el historial muestre cada etapa:
 - `feat(kernel): contar despachos por proceso`
 - `feat(syscall): consultar procesos activos de forma segura`
 - `feat(user): agregar utilidades psinfo y cpuwork`
+
+---
+
+## Entregable 3: Gestión de archivos y entrada/salida
+
+Esta versión agrega las utilidades de usuario `fileinfo` e `iotest` para inspeccionar metadatos de inodos mediante `fstat()` y medir el rendimiento de las operaciones de entrada/salida secuencial según el tamaño del búfer y la caché de bloques (`kernel/bio.c`).
+
+`fileinfo <archivo>` abre la ruta indicada, consulta `struct stat` y muestra el tipo de entrada, número de inodo, tamaño en bytes, enlaces físicos (`nlink`) y bloques estimados (`BSIZE = 1024` bytes). `iotest` transfiere 2 KiB (2048 bytes) sobre un archivo temporal (`testio.dat`) con búferes de 1 B, 128 B y 1024 B, contabilizando llamadas al sistema (`write()`/`read()`) y ticks globales con `uptime()`.
+
+Compilar y ejecutar dentro del shell de xv6:
+
+```sh
+make fs.img
+make CPUS=1 qemu
+
+```
+
+```sh
+echo Sistemas Operativos > datos.txt
+fileinfo datos.txt
+ln datos.txt copia.txt
+fileinfo copia.txt
+rm copia.txt
+fileinfo inexistente.txt
+iotest
+
+```
+
+#### Evidencia de inspección de inodos y enlaces
+
+Salida de `fileinfo` al crear un archivo, enlazarlo físicamente con `ln` y eliminar el enlace con `rm`:
+
+```text
+$ fileinfo datos.txt
+Archivo          : datos.txt
+Tipo             : Archivo regular
+Inodo            : 26
+Tamano           : 20 bytes
+Enlaces          : 1
+Tamano de bloque : 1024 bytes
+Bloques de datos : 1 (estimado)
+
+```
+
+#### Mediciones de E/S
+
+Tres ejecuciones consecutivas de `iotest` (2 KiB) en QEMU (`CPUS=1`):
+
+| Tamaño de Búfer | Operación | Llamadas | Ejecución 1 (ticks) | Ejecución 2 (ticks) | Ejecución 3 (ticks) | Promedio (ticks) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 B | `write()` | 2048 | 1094 | 1442 | 941 | 1159.0 |
+| 1 B | `read()` | 2048 | 3 | 3 | 0 | 2.0 |
+| 128 B | `write()` | 16 | 5 | 4 | 6 | 5.0 |
+| 128 B | `read()` | 16 | 0 | 0 | 0 | 0.0 |
+| 1024 B | `write()` | 2 | 0 | 1 | 1 | 0.67 |
+| 1024 B | `read()` | 2 | 0 | 0 | 0 | 0.0 |
+
+En estas ejecuciones, reducir las llamadas de 2048 (búfer de 1 B) a 2 (búfer de 1024 B) disminuyó el tiempo promedio de escritura de 1159.0 a 0.67 ticks al evitar cambios de contexto y escrituras parciales. Las lecturas promediaron entre 0.0 y 2.0 ticks debido a que los bloques recién escritos permanecían en la caché global LRU (`bcache`), sirviéndose desde memoria sin acudir nuevamente al disco virtual.
+
+#### Commits de la implementación
+
+* `feat(fs): implementar comando fileinfo`
+* `feat(user): implementar programa iotest para medicion de E/S`
+* `docs(entregable3): registrar evidencia y mediciones de archivos y E/S`
